@@ -72,7 +72,15 @@ Full reference for every variable: [ENVIRONMENT.md](./ENVIRONMENT.md).
 **If the Vercel project doesn't exist yet:**
 1. Go to https://vercel.com/new and sign in with GitHub.
 2. Find `promo-ship-it/accountability-partners` → **Import**.
-   (Not listed? Click **Adjust GitHub App Permissions** and allow that repo.)
+
+   **Repo not listed?** The repo is private, so Vercel only sees it if its GitHub app has access:
+   - Go to https://github.com/settings/installations (signed in as `promo-ship-it`).
+   - Next to **Vercel** → **Configure** → **Repository access** → add `accountability-partners` (or choose **All repositories**) → **Save**.
+   - Vercel not listed there? The app isn't installed: on https://vercel.com/new click **Add GitHub Account** / **Continue with GitHub** and approve access.
+   - Still missing? Check Vercel → **Account Settings** → **Authentication** is connected to the `promo-ship-it` GitHub account.
+   - Then refresh https://vercel.com/new.
+
+   If you added `DATABASE_URL` before the project existed, it was saved somewhere else — add it again here.
 3. Expand **Environment Variables** and add everything from Step 2.
 4. Click **Deploy**. Wait for the build to finish (a few minutes).
 

@@ -21,7 +21,7 @@ DATABASE_URL=... npm run db:seed      # feature flags (+ optional personas)
 
 ## 3. Cron (background jobs)
 
-`vercel.json` registers an hourly cron hitting `/api/cron`. Set `CRON_SECRET`
+`vercel.json` registers a daily cron (Hobby-compatible; change to hourly on Vercel Pro) hitting `/api/cron`. Set `CRON_SECRET`
 in Vercel; Vercel Cron automatically sends it as a Bearer token. The endpoint
 enqueues periodic scans (due commitments, disengagement, trial expiry) and
 drains the job queue.

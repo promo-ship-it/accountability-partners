@@ -50,6 +50,10 @@ npm run typecheck
 npm run lint
 ```
 
+## Setup
+
+Start here: **[SETUP-CHECKLIST.md](./SETUP-CHECKLIST.md)** — every deploy step in order.
+
 ## Documentation
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — modular monolith, modules, event flow

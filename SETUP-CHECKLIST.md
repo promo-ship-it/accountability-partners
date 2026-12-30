@@ -8,13 +8,24 @@ Tick each box as you go. If a step fails, stop and note the exact error.
 ## Where you are now
 
 - [x] Code is on GitHub: `promo-ship-it/accountability-partners` (branch `main`)
-- [x] Neon project created
-- [x] Migration SQL run in Neon's SQL Editor
-- [x] `DATABASE_URL` added in Vercel
-- [ ] Remaining environment variables (Step 2)
-- [ ] Deploy (Step 3)
-- [ ] Set the real `APP_URL` and redeploy (Step 4)
+- [x] Neon project created, migration SQL run
+- [x] Vercel project created and connected to GitHub (pushes to `main` auto-deploy)
+- [x] Env vars set: `AUTH_SECRET`, `CRON_SECRET`, `APP_ENV`, `ADMIN_EMAILS`, `APP_URL`
+- [x] Deployed: **https://accountability-partners-gamma.vercel.app**
+- [ ] **Add `DATABASE_URL` in Vercel and redeploy** (see below)
 - [ ] Verify the app works (Step 5)
+- [ ] Revoke the Vercel token used for setup (vercel.com/account/tokens)
+
+> Note: `accountability-partners.vercel.app` (no `-gamma`) is a **different, older app**.
+> This project's address is `accountability-partners-gamma.vercel.app`.
+
+### Add DATABASE_URL (the one remaining required step)
+
+1. Neon → your accountability-partners project → **Connect** → copy the connection string (pooling off).
+2. Vercel → **accountability-partners** project → **Settings** → **Environment Variables**.
+3. Key `DATABASE_URL`, paste the value, tick **Production**, **Save**.
+4. **Deployments** → top deployment → **⋯** → **Redeploy**.
+5. Open https://accountability-partners-gamma.vercel.app/api/health — expect `"db":true`.
 
 ---
 

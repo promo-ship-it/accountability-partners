@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface Commitment {
@@ -133,7 +133,12 @@ export default function HomeClient({ data, brandName }: { data: HomeData; brandN
           <ul className="mt-3 space-y-3">
             {data.todaysCommitments.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3">
-                <span className="text-sm">{c.description}</span>
+                <span className="text-sm">
+                  {c.description}
+                  <span className="block text-xs text-slate-500">
+                    <DueTime iso={c.dueAt} />
+                  </span>
+                </span>
                 <span className="flex gap-2">
                   <button className="btn-primary py-1.5" disabled={busy} onClick={() => resolve(c.id, 'complete')}>Done</button>
                   <button className="btn-ghost py-1.5" disabled={busy} onClick={() => {
@@ -147,8 +152,8 @@ export default function HomeClient({ data, brandName }: { data: HomeData; brandN
         )}
 
         <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row">
-          <input className="input mt-0 flex-1" placeholder="Add a commitment for today" value={newText} onChange={(e) => { setNewText(e.target.value); setAddError(null); }} onKeyDown={(e) => e.key === 'Enter' && addCommitment()} />
-          <input type="time" aria-label="Due time" className="input mt-0 w-28" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
+          <input className="input mt-0 min-w-0 flex-1" placeholder="Add a commitment for today" value={newText} onChange={(e) => { setNewText(e.target.value); setAddError(null); }} onKeyDown={(e) => e.key === 'Enter' && addCommitment()} />
+          <input type="time" aria-label="Due time" className="input mt-0 sm:w-36 sm:shrink-0" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
           <button className="btn-primary" disabled={busy} onClick={addCommitment}>{busy ? 'Saving…' : 'Commit'}</button>
         </div>
         {addError && <p className="mt-2 text-sm text-bad" role="alert">{addError}</p>}
@@ -190,11 +195,26 @@ export default function HomeClient({ data, brandName }: { data: HomeData; brandN
 
       {data.nextCommitment && (
         <p className="mt-6 text-center text-xs text-slate-400">
-          Next up: {data.nextCommitment.description} on {new Date(data.nextCommitment.dueAt).toLocaleDateString()}
+          Next up: {data.nextCommitment.description} · <DueTime iso={data.nextCommitment.dueAt} withDate />
         </p>
       )}
     </main>
   );
+}
+
+/**
+ * Due time in the viewer's local timezone. Rendered after mount so the
+ * server (UTC) and browser (local) never disagree during hydration.
+ */
+function DueTime({ iso, withDate = false }: { iso: string; withDate?: boolean }) {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const overdue = d.getTime() < Date.now();
+    setText(withDate ? `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} at ${time}` : `${overdue ? 'Was due' : 'Due'} ${time}`);
+  }, [iso, withDate]);
+  return <>{text}</>;
 }
 
 function labelTier(tier: string): string {
@@ -211,6 +231,7 @@ function labelTier(tier: string): string {
 function Coach() {
   const [msg, setMsg] = useState('');
   const [reply, setReply] = useState<string | null>(null);
+  const [basic, setBasic] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function send() {
@@ -225,6 +246,7 @@ function Coach() {
     setBusy(false);
     if (json.ok) {
       setReply(json.data.message);
+      setBasic(!!json.data.usedFallback);
       setMsg('');
     }
   }
@@ -233,6 +255,9 @@ function Coach() {
     <section className="card mt-4">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Talk to your partner</h2>
       {reply && <p className="mt-2 rounded-lg bg-slate-50 p-3 text-sm">{reply}</p>}
+      {reply && basic && (
+        <p className="mt-1 text-xs text-slate-400">Basic reply — full AI coaching isn&apos;t connected yet.</p>
+      )}
       <div className="mt-3 flex gap-2">
         <input className="input mt-0 flex-1" placeholder="What's on your mind?" value={msg} onChange={(e) => setMsg(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
         <button className="btn-primary" disabled={busy} onClick={send}>Send</button>

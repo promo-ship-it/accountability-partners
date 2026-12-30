@@ -10,8 +10,12 @@ export async function GET() {
   try {
     await prisma.$queryRaw`SELECT 1`;
     db = true;
-  } catch {
+  } catch (e) {
     db = false;
+    // Log the cause for operators (Vercel runtime logs), redacting any credentials.
+    const msg = (e instanceof Error ? e.message : String(e)).replace(/\/\/[^:@\/\s]+:[^@\s]+@/g, '//***:***@');
+    // eslint-disable-next-line no-console
+    console.error('[health] db check failed:', msg.split('\n').filter(Boolean).slice(-4).join(' | '));
   }
   return NextResponse.json({
     status: db ? 'ok' : 'degraded',

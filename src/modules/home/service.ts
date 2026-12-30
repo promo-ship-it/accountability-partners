@@ -4,22 +4,25 @@
  */
 
 import { prisma } from '@/lib/db';
+import { localDayBounds } from '@/lib/tz';
 import { computeGoalProgress } from '@/modules/goals/progress';
 import { daysLeftInTrial } from '@/modules/billing/trial';
 
 export async function homeData(userId: string) {
   const now = new Date();
-  const startOfDay = new Date(now);
-  startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(now);
-  endOfDay.setHours(23, 59, 59, 999);
+  // "Today" is the customer's local day (timezone captured at signup), not the
+  // server's UTC day — otherwise evening commitments vanished for US customers.
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
+  const { end: endOfDay } = localDayBounds(user?.timezone, now);
 
   const [profile, goal, todays, upcoming, lastObservation, subscription, unreadNotifs] =
     await Promise.all([
       prisma.profile.findUnique({ where: { userId } }),
       prisma.goal.findFirst({ where: { userId, status: 'active' }, orderBy: { createdAt: 'desc' } }),
       prisma.commitment.findMany({
-        where: { userId, status: 'scheduled', dueAt: { gte: startOfDay, lte: endOfDay } },
+        // Everything still open and due by end of today, including earlier
+        // overdue items not yet processed — nothing scheduled can disappear.
+        where: { userId, status: 'scheduled', dueAt: { lte: endOfDay } },
         orderBy: { dueAt: 'asc' },
       }),
       prisma.commitment.findFirst({

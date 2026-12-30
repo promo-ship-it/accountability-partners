@@ -29,22 +29,35 @@ export default function HomeClient({ data, brandName }: { data: HomeData; brandN
   // new commitment form
   const [newText, setNewText] = useState('');
   const [newTime, setNewTime] = useState('18:00');
+  const [addError, setAddError] = useState<string | null>(null);
 
   async function addCommitment() {
-    if (newText.length < 3) return;
+    if (newText.trim().length < 3) {
+      setAddError('Describe the commitment in at least 3 characters.');
+      return;
+    }
     setBusy(true);
+    setAddError(null);
     const due = new Date();
-    const [h, m] = newTime.split(':').map(Number);
+    const [h, m] = (newTime || '18:00').split(':').map(Number);
     due.setHours(h, m, 0, 0);
-    const res = await fetch('/api/commitments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ description: newText, dueAt: due.toISOString(), goalId: data.goal?.id }),
-    });
-    setBusy(false);
-    if ((await res.json()).ok) {
-      setNewText('');
-      router.refresh();
+    try {
+      const res = await fetch('/api/commitments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: newText.trim(), dueAt: due.toISOString(), goalId: data.goal?.id }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        setNewText('');
+        router.refresh();
+      } else {
+        setAddError(json.error ?? 'Could not save the commitment. Please try again.');
+      }
+    } catch {
+      setAddError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -134,10 +147,11 @@ export default function HomeClient({ data, brandName }: { data: HomeData; brandN
         )}
 
         <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row">
-          <input className="input mt-0 flex-1" placeholder="Add a commitment for today" value={newText} onChange={(e) => setNewText(e.target.value)} />
-          <input type="time" className="input mt-0 w-28" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
-          <button className="btn-primary" disabled={busy || newText.length < 3} onClick={addCommitment}>Commit</button>
+          <input className="input mt-0 flex-1" placeholder="Add a commitment for today" value={newText} onChange={(e) => { setNewText(e.target.value); setAddError(null); }} onKeyDown={(e) => e.key === 'Enter' && addCommitment()} />
+          <input type="time" aria-label="Due time" className="input mt-0 w-28" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
+          <button className="btn-primary" disabled={busy} onClick={addCommitment}>{busy ? 'Saving…' : 'Commit'}</button>
         </div>
+        {addError && <p className="mt-2 text-sm text-bad" role="alert">{addError}</p>}
       </section>
 
       {/* Accountability partner message */}
